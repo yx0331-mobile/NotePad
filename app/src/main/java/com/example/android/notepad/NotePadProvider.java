@@ -62,8 +62,10 @@ public class NotePadProvider extends ContentProvider implements PipeDataWriter<C
 
     /**
      * The database version
+     * 3: 增加 pinned（置顶）列，升级时保留已有笔记数据
+     * 4: 增加 category（分类）列，升级时保留已有笔记数据
      */
-    private static final int DATABASE_VERSION = 2;
+    private static final int DATABASE_VERSION = 4;
 
     /**
      * A projection map used to select columns from the database
@@ -156,6 +158,16 @@ public class NotePadProvider extends ContentProvider implements PipeDataWriter<C
                 NotePad.Notes.COLUMN_NAME_MODIFICATION_DATE,
                 NotePad.Notes.COLUMN_NAME_MODIFICATION_DATE);
 
+        // 扩展：Maps "pinned" to "pinned"
+        sNotesProjectionMap.put(
+                NotePad.Notes.COLUMN_NAME_PINNED,
+                NotePad.Notes.COLUMN_NAME_PINNED);
+
+        // 扩展：Maps "category" to "category"
+        sNotesProjectionMap.put(
+                NotePad.Notes.COLUMN_NAME_CATEGORY,
+                NotePad.Notes.COLUMN_NAME_CATEGORY);
+
         /*
          * Creates an initializes a projection map for handling Live Folders
          */
@@ -196,29 +208,59 @@ public class NotePadProvider extends ContentProvider implements PipeDataWriter<C
                    + NotePad.Notes.COLUMN_NAME_TITLE + " TEXT,"
                    + NotePad.Notes.COLUMN_NAME_NOTE + " TEXT,"
                    + NotePad.Notes.COLUMN_NAME_CREATE_DATE + " INTEGER,"
-                   + NotePad.Notes.COLUMN_NAME_MODIFICATION_DATE + " INTEGER"
+                   + NotePad.Notes.COLUMN_NAME_MODIFICATION_DATE + " INTEGER,"
+                   + NotePad.Notes.COLUMN_NAME_PINNED + " INTEGER DEFAULT 0,"
+                   + NotePad.Notes.COLUMN_NAME_CATEGORY + " TEXT DEFAULT '"
+                   + NoteCategory.DEFAULT + "'"
                    + ");");
        }
 
        /**
-        *
-        * Demonstrates that the provider must consider what happens when the
-        * underlying datastore is changed. In this sample, the database is upgraded the database
-        * by destroying the existing data.
-        * A real application should upgrade the database in place.
+        * 升级数据库时保留已有笔记：就地新增列，绝不删表。
+        * version 3 增加 pinned（置顶）列；version 4 增加 category（分类）列。
+        * 无论从 v2 还是 v3 升到 v4，缺哪列补哪列，逐级补齐。
         */
        @Override
        public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
 
-           // Logs that the database is being upgraded
            Log.w(TAG, "Upgrading database from version " + oldVersion + " to "
-                   + newVersion + ", which will destroy all old data");
+                   + newVersion + ", keeping all existing notes");
 
-           // Kills the table and existing data
-           db.execSQL("DROP TABLE IF EXISTS notes");
+           if (oldVersion < 3) {
+               addColumnIfMissing(db, NotePad.Notes.COLUMN_NAME_PINNED,
+                       "INTEGER DEFAULT 0");
+           }
+           if (oldVersion < 4) {
+               addColumnIfMissing(db, NotePad.Notes.COLUMN_NAME_CATEGORY,
+                       "TEXT DEFAULT '" + NoteCategory.DEFAULT + "'");
+           }
+       }
 
-           // Recreates the database with a new version
-           onCreate(db);
+       /**
+        * 先用 PRAGMA table_info 判断列是否已存在，不存在才 ALTER TABLE ADD COLUMN。
+        * 避免重复加列报错，且绝不 DROP TABLE —— 用户已有笔记全部保留。
+        */
+       private void addColumnIfMissing(SQLiteDatabase db, String column, String definition) {
+           boolean exists = false;
+           Cursor cursor = db.rawQuery(
+                   "PRAGMA table_info(" + NotePad.Notes.TABLE_NAME + ")", null);
+           if (cursor != null) {
+               try {
+                   int nameIndex = cursor.getColumnIndex("name");
+                   while (cursor.moveToNext()) {
+                       if (column.equals(cursor.getString(nameIndex))) {
+                           exists = true;
+                           break;
+                       }
+                   }
+               } finally {
+                   cursor.close();
+               }
+           }
+           if (!exists) {
+               db.execSQL("ALTER TABLE " + NotePad.Notes.TABLE_NAME
+                       + " ADD COLUMN " + column + " " + definition);
+           }
        }
    }
 
@@ -538,6 +580,11 @@ public class NotePadProvider extends ContentProvider implements PipeDataWriter<C
         // If the values map doesn't contain note text, sets the value to an empty string.
         if (values.containsKey(NotePad.Notes.COLUMN_NAME_NOTE) == false) {
             values.put(NotePad.Notes.COLUMN_NAME_NOTE, "");
+        }
+
+        // 扩展：新笔记默认分类
+        if (values.containsKey(NotePad.Notes.COLUMN_NAME_CATEGORY) == false) {
+            values.put(NotePad.Notes.COLUMN_NAME_CATEGORY, NoteCategory.DEFAULT);
         }
 
         // Opens the database object in "write" mode.

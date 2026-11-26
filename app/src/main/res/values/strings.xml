@@ -40,4 +40,35 @@
     <string name="error_title">Error</string>
     <string name="error_message">Error loading note</string>
     <string name="nothing_to_save">There is nothing to save</string>
+
+    <!-- 期中实验新增 -->
+    <string name="empty_notes">还没有笔记，点右上角新建</string>
+    <string name="empty_search_result">没有匹配的笔记</string>
+    <string name="search_hint">搜索标题或内容</string>
+    <string name="search_clear_desc">清空搜索</string>
+
+    <string name="menu_pin">置顶</string>
+    <string name="menu_unpin">取消置顶</string>
+    <string name="menu_sort_title">按标题排序</string>
+    <string name="menu_sort_modified">按修改时间排序</string>
+    <string name="toast_sort_title">已按标题排序</string>
+    <string name="toast_sort_modified">已按修改时间排序</string>
+
+    <string name="menu_share">分享</string>
+    <string name="share_chooser">分享笔记</string>
+    <string name="share_no_app">没有可用的分享应用</string>
+
+    <string name="count_placeholder">共 0 字 · 0 行</string>
+    <string name="count_format">共 %1$d 字 · %2$d 行</string>
+
+    <!-- 扩展：UI 美化 + 笔记分类 -->
+    <string name="editor_hint">在这里输入笔记内容...</string>
+    <string name="category_label">分类：</string>
+    <string name="category_filter_all">全部</string>
+    <string name="menu_category_change">修改分类</string>
+    <string name="dialog_category_title">选择分类</string>
+    <string name="toast_category_set">分类已设为：%1$s</string>
+    <string name="empty_category_result">该分类下还没有笔记</string>
+    <string name="menu_sort_category">按分类排序</string>
+    <string name="toast_sort_category">已按分类排序</string>
 </resources>

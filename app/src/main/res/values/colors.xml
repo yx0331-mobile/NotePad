@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 主题色：靛蓝 -->
+    <color name="primary">#5C6BC0</color>
+    <color name="primary_dark">#3949AB</color>
+    <color name="accent">#FF7043</color>
+
+    <!-- 页面 / 卡片 -->
+    <color name="window_bg">#F4F5F9</color>
+    <color name="card_bg">#FFFFFF</color>
+    <color name="card_stroke">#E4E7F0</color>
+    <color name="toolbar_bg">#FFFFFF</color>
+
+    <!-- 文字 -->
+    <color name="text_primary">#263238</color>
+    <color name="text_secondary">#90A0AE</color>
+    <color name="text_hint">#B0BEC5</color>
+
+    <!-- 筛选 chip -->
+    <color name="chip_normal_bg">#ECEFF5</color>
+    <color name="chip_normal_text">#607D8B</color>
+    <color name="chip_selected_bg">#5C6BC0</color>
+    <color name="chip_selected_text">#FFFFFF</color>
+</resources>

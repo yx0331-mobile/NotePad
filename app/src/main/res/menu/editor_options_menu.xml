@@ -8,6 +8,11 @@
     <item android:id="@+id/menu_revert"
           android:icon="@drawable/ic_menu_revert"
           android:title="@string/menu_revert" />
+    <!-- 扩展：把笔记以纯文本分享出去 -->
+    <item android:id="@+id/menu_share"
+          android:icon="@drawable/ic_share"
+          android:title="@string/menu_share"
+          android:showAsAction="ifRoom" />
     <item android:id="@+id/menu_delete"
           android:icon="@drawable/ic_menu_delete"
           android:title="@string/menu_delete"

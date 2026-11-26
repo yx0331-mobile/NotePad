@@ -33,12 +33,18 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
 
 /**
  * This Activity handles "editing" a note, where editing is responding to
@@ -62,7 +68,8 @@ public class NoteEditor extends Activity {
         new String[] {
             NotePad.Notes._ID,
             NotePad.Notes.COLUMN_NAME_TITLE,
-            NotePad.Notes.COLUMN_NAME_NOTE
+            NotePad.Notes.COLUMN_NAME_NOTE,
+            NotePad.Notes.COLUMN_NAME_CATEGORY
     };
 
     // A label for the saved state of the activity
@@ -78,6 +85,9 @@ public class NoteEditor extends Activity {
     private Uri mUri;
     private Cursor mCursor;
     private EditText mText;
+    private TextView mCountView;
+    private Spinner mCategorySpinner;
+    private String mCurrentCategory = NoteCategory.DEFAULT;
     private String mOriginalContent;
 
     /**
@@ -230,6 +240,29 @@ public class NoteEditor extends Activity {
         // Gets a handle to the EditText in the the layout.
         mText = (EditText) findViewById(R.id.note);
 
+        // 扩展：分类下拉框
+        mCategorySpinner = (Spinner) findViewById(R.id.category_spinner);
+        ArrayAdapter<String> categoryAdapter = new ArrayAdapter<String>(
+                this, android.R.layout.simple_spinner_item, NoteCategory.ITEMS);
+        categoryAdapter.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item);
+        mCategorySpinner.setAdapter(categoryAdapter);
+
+        // 扩展：底部字数/行数统计，输入时实时刷新
+        mCountView = (TextView) findViewById(R.id.note_count);
+        mText.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) { }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                updateCount();
+            }
+        });
+
         /*
          * If this Activity had stopped previously, its state was written the ORIGINAL_CONTENT
          * location in the saved Instance state. This gets the state.
@@ -291,6 +324,16 @@ public class NoteEditor extends Activity {
             int colNoteIndex = mCursor.getColumnIndex(NotePad.Notes.COLUMN_NAME_NOTE);
             String note = mCursor.getString(colNoteIndex);
             mText.setTextKeepState(note);
+            updateCount();
+
+            // 扩展：回显该笔记已有的分类
+            if (mCategorySpinner != null) {
+                int colCategoryIndex =
+                        mCursor.getColumnIndex(NotePad.Notes.COLUMN_NAME_CATEGORY);
+                mCurrentCategory = NoteCategory.normalize(
+                        colCategoryIndex >= 0 ? mCursor.getString(colCategoryIndex) : null);
+                mCategorySpinner.setSelection(categoryPositionOf(mCurrentCategory), false);
+            }
 
             // Stores the original note text, to allow the user to revert changes.
             if (mOriginalContent == null) {
@@ -444,8 +487,54 @@ public class NoteEditor extends Activity {
             finish();
         } else if (id == R.id.menu_revert) {
             cancelNote();
+        } else if (id == R.id.menu_share) {
+            shareNote();
+            return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    /**
+     * 扩展：返回某个分类在下拉列表中的位置；未匹配到则回退到「未分类」。
+     */
+    private int categoryPositionOf(String category) {
+        String key = NoteCategory.normalize(category);
+        String[] items = NoteCategory.ITEMS;
+        for (int i = 0; i < items.length; i++) {
+            if (items[i].equals(key)) {
+                return i;
+            }
+        }
+        return items.length - 1;
+    }
+
+    /**
+     * 扩展：更新底部统计栏，显示当前笔记的字数与行数。
+     */
+    private void updateCount() {
+        if (mText == null || mCountView == null) {
+            return;
+        }
+        String text = mText.getText().toString();
+        int chars = text.length();
+        int lines = text.length() == 0 ? 0 : text.split("\\n", -1).length;
+        mCountView.setText(getString(R.string.count_format, chars, lines));
+    }
+
+    /**
+     * 扩展：把当前笔记以纯文本形式分享到其他应用。
+     */
+    private void shareNote() {
+        String text = mText.getText().toString();
+        Intent share = new Intent(Intent.ACTION_SEND);
+        share.setType("text/plain");
+        share.putExtra(Intent.EXTRA_SUBJECT, getTitle());
+        share.putExtra(Intent.EXTRA_TEXT, text);
+        try {
+            startActivity(Intent.createChooser(share, getString(R.string.share_chooser)));
+        } catch (android.content.ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.share_no_app, Toast.LENGTH_SHORT).show();
+        }
     }
 
 //BEGIN_INCLUDE(paste)
@@ -557,6 +646,15 @@ public class NoteEditor extends Activity {
 
         // This puts the desired notes text into the map.
         values.put(NotePad.Notes.COLUMN_NAME_NOTE, text);
+
+        // 扩展：保存当前选择的分类（直接从下拉框读取，避免监听器时序问题）
+        if (mCategorySpinner != null
+                && mCategorySpinner.getSelectedItem() != null) {
+            values.put(NotePad.Notes.COLUMN_NAME_CATEGORY,
+                    mCategorySpinner.getSelectedItem().toString());
+        } else {
+            values.put(NotePad.Notes.COLUMN_NAME_CATEGORY, mCurrentCategory);
+        }
 
         /*
          * Updates the provider with the new values in the map. The ListView is updated

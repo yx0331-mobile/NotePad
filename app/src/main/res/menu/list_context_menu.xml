@@ -4,6 +4,12 @@
           android:title="@string/menu_open" />
     <item android:id="@+id/context_copy"
           android:title="@string/menu_copy" />
+    <!-- 扩展：置顶 / 取消置顶 -->
+    <item android:id="@+id/context_pin"
+          android:title="@string/menu_pin" />
+    <!-- 扩展：修改笔记分类 -->
+    <item android:id="@+id/context_category"
+          android:title="@string/menu_category_change" />
     <item android:id="@+id/context_delete"
           android:title="@string/menu_delete" />
 </menu>

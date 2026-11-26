@@ -119,9 +119,14 @@ public final class NotePad {
         public static final String CONTENT_ITEM_TYPE = "vnd.android.cursor.item/vnd.google.note";
 
         /**
-         * The default sort order for this table
+         * 默认排序：置顶优先，其余按修改时间倒序
          */
-        public static final String DEFAULT_SORT_ORDER = "modified DESC";
+        public static final String DEFAULT_SORT_ORDER = "pinned DESC, modified DESC";
+
+        /**
+         * 扩展：按标题升序排序（置顶优先）
+         */
+        public static final String SORT_BY_TITLE = "pinned DESC, title COLLATE NOCASE ASC";
 
         /*
          * Column definitions
@@ -150,5 +155,23 @@ public final class NotePad {
          * <P>Type: INTEGER (long from System.curentTimeMillis())</P>
          */
         public static final String COLUMN_NAME_MODIFICATION_DATE = "modified";
+
+        /**
+         * 扩展：置顶标记。0 = 普通，1 = 置顶
+         * <P>Type: INTEGER</P>
+         */
+        public static final String COLUMN_NAME_PINNED = "pinned";
+
+        /**
+         * 扩展：笔记分类名称（取值见 {@link NoteCategory}）
+         * <P>Type: TEXT</P>
+         */
+        public static final String COLUMN_NAME_CATEGORY = "category";
+
+        /**
+         * 扩展：按分类排序（置顶优先，同类内按修改时间倒序）
+         */
+        public static final String SORT_BY_CATEGORY =
+                "pinned DESC, category COLLATE NOCASE ASC, modified DESC";
     }
 }
